@@ -2,5 +2,5 @@
 
 int main()
 {
-    printf("upstream pull 해보기\n");
+    printf("pull 해보기2\n");
 }
