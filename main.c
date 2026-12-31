@@ -17,6 +17,7 @@ int main()
     size_t pw_len = strlen(password);       // 비밀번호 길이(4)
 
     uint8_t button_matrix_4x4;              // 4x4 입력 하나 저장할 곳
+    uint8_t door_status = 0;                // 0 = 잠김/대기, 1 = 열림 요청
 
     BUTTON_cfg backbutton;                  // 후면버튼
 
@@ -57,20 +58,19 @@ int main()
 
         if(pw_len > 0 && count >= pw_len)       // 유효한 비밀번호가 있고 최소 길이만큼 입력됐을 때만 비교
         {
-            int matched = 1;
-            for(size_t i = 0; i < pw_len; i++)
+            size_t i;                           // 루프 종료 후 일치 여부 확인용
+            for(i = 0; i < pw_len; i++)
             {
                 size_t position = (idx + cap - pw_len + i) % cap;    // 최근 pw_len개 입력의 순방향 위치
                 if(keypad_input[position] != password[i])            // 입력 문자와 비밀번호 문자 직접 비교
                 {
-                    matched = 0;
-                    break;
+                    break;                      // 틀려도 door_status는 건드리지 않음
                 }
             }
 
-            if(matched)                         // 비번이 일치하면
+            if(i == pw_len)                     // 끝까지 일치한 경우에만 열림 상태로 변경
             {
-                motor_unlock();                 // 모터 열림으로
+                door_status = 1;
                 idx = 0;                        // 중복 해제 방지를 위해 버퍼 초기화
                 count = 0;
                 memset(keypad_input, 0, sizeof(keypad_input));
@@ -79,7 +79,13 @@ int main()
 
         if(backbuttonGetState(&backbutton) == ACT_PUSH)             // 뒤쪽 버튼 눌리면
         {
+            door_status = 1;                    // 열림 상태로 변경
+        }
+
+        if(door_status == 1)                    // 루프 끝에서 door_status 검사 후 모터 동작
+        {
             motor_unlock();                     // 모터 열림으로
+            door_status = 0;                    // 중복 동작 방지를 위해 상태 초기화
         }
     }
 }
