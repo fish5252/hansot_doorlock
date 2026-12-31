@@ -4,9 +4,8 @@
 
 int main()
 {
-    motor_init();                           // 서보모터 각도 조절하는 함수
-
-    int button_read();                      // 4x4 버튼이 눌리면 눌린 부분에 해당하는 숫자를 반환하는 함수
+    motor_init();
+    Keypad_Init();
 
     const char *password = "1234";          // 비밀번호
 
@@ -18,8 +17,6 @@ int main()
     backButton_PORT |= (1 << backButton_Num);
     _delay_ms(1);
 
-    ATmega_Init();
-
     // 비번 입력을 저장할 배열
     int keypad_input[10] = {0};
     size_t cap = sizeof(keypad_input) / sizeof(keypad_input[0]);    // 배열 길이 구한거
@@ -27,7 +24,7 @@ int main()
 
     while(1)
     {
-        button_matrix_4x4 = button_read();      // 평소 0, 전면 버튼이 눌리면 해당 숫자를 보냄.(16까지)
+        button_matrix_4x4 = Keypad_GetKey();      // 평소 0, 전면 버튼이 눌리면 해당 숫자를 보냄.(16까지)
 
         if(button_matrix_4x4 > 0 && button_matrix_4x4 <= 16)     // button_matrix_4x4 에 버튼이 눌린 경우
         {
