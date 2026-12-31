@@ -1,19 +1,22 @@
 #include "button44.h"
 #include "motor.h"
 #include "backButton.h"
+#include "buzzer.h"
 #include <string.h>
 
 int main()
 {
     motor_init();
     Keypad_Init();
+    buzzer_init();
 
+    // 변수선언
     const char *password = "1234";          // 비밀번호
     size_t pw_len = strlen(password);       // 비밀번호 길이(4)
 
-    uint8_t button_matrix_4x4;
+    uint8_t button_matrix_4x4;              // 4x4 입력 하나 저장할 곳
 
-    BUTTON_cfg backbutton;
+    BUTTON_cfg backbutton;                  // 후면버튼
 
     backbuttonInit(&backbutton, &backButton_DDR, &backButton_PIN, backButton_Num);
     backButton_PORT |= (1 << backButton_Num);
@@ -31,6 +34,7 @@ int main()
 
         if(button_matrix_4x4 != 0)     // 버튼이 눌린 경우
         {
+            buzzer_beep(20);
             _delay_ms(20);
 
             if(Keypad_GetKey() == button_matrix_4x4)
