@@ -4,6 +4,8 @@
 #include "buzzer.h"
 #include <string.h>
 
+#define PW_MAX_LEN 9                        // 비밀번호 최대 길이
+
 int main()
 {
     motor_init();
@@ -11,7 +13,7 @@ int main()
     buzzer_init();
 
     // 변수선언
-    const char *password = "1234";          // 비밀번호
+    char password[PW_MAX_LEN + 1] = "1234"; // 수정 가능한 비밀번호 배열
     size_t pw_len = strlen(password);       // 비밀번호 길이(4)
 
     uint8_t button_matrix_4x4;              // 4x4 입력 하나 저장할 곳
@@ -37,7 +39,7 @@ int main()
             buzzer_beep(20);
             _delay_ms(20);
 
-            if(Keypad_GetKey() == button_matrix_4x4)
+            if(Keypad_GetKey() == button_matrix_4x4)        // 지터링 방지. 20ms 이상 눌렀을때 작동하게 됨.
             {
                 keypad_input[idx] = (char)button_matrix_4x4;
                 idx = (idx + 1) % cap;          // 초과되면 idx를 0으로 되돌려서 가장 오래된 값을 덮어쓰게 하기.
@@ -46,20 +48,20 @@ int main()
                     count++;
                 }
 
-                while(Keypad_GetKey() != 0)
+                while(Keypad_GetKey() != 0)                 // 지터링 방지. 땠을 때 딜레이 거는 루프를 벗어남
                 {
                     _delay_ms(10);
                 }
             }
         }
 
-        if(count >= pw_len)                     // 최소 비밀번호 길이만큼 입력됐을 때만 비교
+        if(pw_len > 0 && count >= pw_len)       // 유효한 비밀번호가 있고 최소 길이만큼 입력됐을 때만 비교
         {
             int matched = 1;
             for(size_t i = 0; i < pw_len; i++)
             {
-                size_t pos = (idx + cap - pw_len + i) % cap;    // 최근 pw_len개 입력의 순방향 위치
-                if(keypad_input[pos] != password[i])            // 입력 문자와 비밀번호 문자 직접 비교
+                size_t position = (idx + cap - pw_len + i) % cap;    // 최근 pw_len개 입력의 순방향 위치
+                if(keypad_input[position] != password[i])            // 입력 문자와 비밀번호 문자 직접 비교
                 {
                     matched = 0;
                     break;
