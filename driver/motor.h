@@ -1,7 +1,5 @@
-#define MOTOR_H
-#define MOTOR_H
-
 #include <stdint.h>
+#include <avr/io.h>
 
 #define MOTOR_LOCK       0
 #define MOTOR_UNLOCK    90
