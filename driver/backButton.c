@@ -1,6 +1,6 @@
 #include "backButton.h"
 
-void buttonInit(BUTTON_cfg *button, volatile uint8_t *ddr, volatile uint8_t *pin, uint8_t pinNum)
+void backbuttonInit(BUTTON_cfg *button, volatile uint8_t *ddr, volatile uint8_t *pin, uint8_t pinNum)
 {
     button->ddr = ddr;
     button->pin = pin;
@@ -10,7 +10,7 @@ void buttonInit(BUTTON_cfg *button, volatile uint8_t *ddr, volatile uint8_t *pin
     *button->ddr &= ~(1 << button->btnPin);     // 버튼 핀을 입력으로 설정
 }
  
-uint8_t buttonGetState(BUTTON_cfg *button)
+uint8_t backbuttonGetState(BUTTON_cfg *button)
 {
     uint8_t currState = *button->pin & (1 << button->btnPin);         // 버튼의 상태를 읽어옴
  

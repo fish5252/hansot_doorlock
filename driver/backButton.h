@@ -22,5 +22,5 @@ typedef struct
     uint8_t prevState;
 } BUTTON_cfg;
 
-void buttonInit(BUTTON_cfg *button, volatile uint8_t *ddr, volatile uint8_t *pin, uint8_t pinNum);
-uint8_t buttonGetState(BUTTON_cfg *button);
+void backbuttonInit(BUTTON_cfg *button, volatile uint8_t *ddr, volatile uint8_t *pin, uint8_t pinNum);
+uint8_t backbuttonGetState(BUTTON_cfg *button);
