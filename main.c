@@ -1,6 +1,7 @@
 #include "button44.h"
 #include "motor.h"
 #include "backButton.h"
+#include <string.h>
 
 int main()
 {
@@ -8,36 +9,63 @@ int main()
     Keypad_Init();
 
     const char *password = "1234";          // 비밀번호
+    size_t pw_len = strlen(password);       // 비밀번호 길이(4)
 
     uint8_t button_matrix_4x4;
 
     BUTTON_cfg backbutton;
 
-    buttonInit(&backbutton, &backButton_DDR, &backButton_PIN, backButton_Num);
+    backbuttonInit(&backbutton, &backButton_DDR, &backButton_PIN, backButton_Num);
     backButton_PORT |= (1 << backButton_Num);
     _delay_ms(1);
 
     // 비번 입력을 저장할 배열
-    int keypad_input[10] = {0};
+    char keypad_input[10] = {0};
     size_t cap = sizeof(keypad_input) / sizeof(keypad_input[0]);    // 배열 길이 구한거
     size_t idx = 0;
+    size_t count = 0;                       // 실제 입력된 횟수(초기 오동작 방지)
+    uint8_t prev_key = 0;                   // 연속 중복 입력 방지용 이전 키값
 
     while(1)
     {
         button_matrix_4x4 = Keypad_GetKey();      // 평소 0, 전면 버튼이 눌리면 해당 숫자를 보냄.(16까지)
 
-        if(button_matrix_4x4 > 0 && button_matrix_4x4 <= 16)     // button_matrix_4x4 에 버튼이 눌린 경우
+        if(button_matrix_4x4 != 0)     // button_matrix_4x4 에 버튼이 눌린 경우
         {
-            keypad_input[idx] = button_matrix_4x4;
-            idx = (idx + 1) % cap;              // 초과되면 idx를 0으로 되돌려서 가장 오래된 값을 덮어쓰게 하기.
+            if(button_matrix_4x4 != prev_key)   // 버튼을 누르고 있는 동안 같은 값 중복 저장 방지
+            {
+                keypad_input[idx] = button_matrix_4x4;
+                idx = (idx + 1) % cap;          // 초과되면 idx를 0으로 되돌려서 가장 오래된 값을 덮어쓰게 하기.
+                if(count < cap)
+                {
+                    count++;
+                }
+            }
+        }
+        prev_key = button_matrix_4x4;
+
+        if(count >= pw_len)                     // 최소 비밀번호 길이만큼 입력됐을 때만 비교
+        {
+            int matched = 1;
+            for(size_t i = 0; i < pw_len; i++)
+            {
+                size_t pos = (idx + cap - pw_len + i) % cap;    // 최근 pw_len개 입력의 순방향 위치
+                if(keypad_input[pos] != password[i])    // 문자 '1'~'9'를 정수 1~9로 변환해 비교
+                {
+                    matched = 0;
+                    break;
+                }
+            }
+
+            if(matched)                         // 비번이 일치하면
+            {
+                motor_unlock();                 // 모터 열림으로
+                idx = 0;                        // 중복 해제 방지를 위해 버퍼 초기화
+                count = 0;
+            }
         }
 
-        if(keypad_input == *password)           // 비번이 일치하면
-        {
-            motor_unlock();                     // 모터 열림으로
-        }
-
-        if(buttonGetState(&backbutton) == ACT_PUSH);                   // 뒤쪽 버튼 눌리면
+        if(backbuttonGetState(&backbutton) == ACT_PUSH)             // 뒤쪽 버튼 눌리면
         {
             motor_unlock();                     // 모터 열림으로
         }
