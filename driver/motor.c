@@ -1,5 +1,3 @@
-#include <stdint.h>
-#include <avr/io.h>
 #include "motor.h"
 
 void motor_init(void)
@@ -19,7 +17,7 @@ void motor_init(void)
     ICR1 = 4999;
 
     // 초기 위치
-    OCR1A = 375;
+    OCR1A = 250;
 }
 
 void motor_angle(uint8_t angle)

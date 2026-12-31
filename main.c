@@ -1,52 +1,79 @@
-#include <stdio.h>
-#include <stdint.h>
-#include <stdbool.h>
-
-#include <avr/io.h>
-#include <util/delay.h>
-#include <avr/interrupt.h>
-
-void ATmega_Init();                     // ATmega init(DDR, PORT 등 설정)
-
-void motor_angle(int angle);            // 서보모터 각도 조절하는 함수
-
-int button_read();                      // 4x4 버튼이 눌리면 눌린 부분에 해당하는 숫자를 반환하는 함수
-int button_back_read();                 // 뒤쪽 텍타일 버튼이 눌리면 1, 평소에 0
+#include "button44.h"
+#include "motor.h"
+#include "backButton.h"
+#include <string.h>
 
 int main()
 {
-    const char *password = "1234";      // 비밀번호
+    motor_init();
+    Keypad_Init();
+
+    const char *password = "1234";          // 비밀번호
+    size_t pw_len = strlen(password);       // 비밀번호 길이(4)
 
     uint8_t button_matrix_4x4;
-    uint8_t button_back;
 
-    ATmega_Init();
-    motor_angle(0);       // 모터 잠금으로
-    
-    // 비번 입력을 저장할 배열
-    int keypad_input[10] = {0};
+    BUTTON_cfg backbutton;
+
+    backbuttonInit(&backbutton, &backButton_DDR, &backButton_PIN, backButton_Num);
+    backButton_PORT |= (1 << backButton_Num);
+    _delay_ms(1);
+
+    // 비번 입력을 저장할 배열 (Keypad_GetKey() 반환 문자 저장)
+    char keypad_input[10] = {0};
     size_t cap = sizeof(keypad_input) / sizeof(keypad_input[0]);    // 배열 길이 구한거
     size_t idx = 0;
+    size_t count = 0;                       // 실제 입력된 횟수(초기 오동작 방지)
 
     while(1)
     {
-        button_matrix_4x4 = button_read();      // 평소 0, 전면 버튼이 눌리면 해당 숫자를 보냄.(16까지)
-        button_back = button_back_read();       // 평소 0, 눌리면 1로
+        button_matrix_4x4 = Keypad_GetKey();      // 평소 0, 전면 버튼이 눌리면 해당 문자 반환
 
-        if(button_matrix_4x4 > 0 && button_matrix_4x4 <= 16)     // button_matrix_4x4 에 버튼이 눌린 경우
+        if(button_matrix_4x4 != 0)     // 버튼이 눌린 경우
         {
-            keypad_input[idx] = button_matrix_4x4;
-            idx = (idx + 1) % cap;              // 초과되면 idx를 0으로 되돌려서 가장 오래된 값을 덮어쓰게 하기.
+            _delay_ms(20);
+
+            if(Keypad_GetKey() == button_matrix_4x4)
+            {
+                keypad_input[idx] = (char)button_matrix_4x4;
+                idx = (idx + 1) % cap;          // 초과되면 idx를 0으로 되돌려서 가장 오래된 값을 덮어쓰게 하기.
+                if(count < cap)
+                {
+                    count++;
+                }
+
+                while(Keypad_GetKey() != 0)
+                {
+                    _delay_ms(10);
+                }
+            }
         }
 
-        if(keypad_input == *password)           // 비번이 일치하면
+        if(count >= pw_len)                     // 최소 비밀번호 길이만큼 입력됐을 때만 비교
         {
-            motor_angle(90);                    // 모터 열림으로
+            int matched = 1;
+            for(size_t i = 0; i < pw_len; i++)
+            {
+                size_t pos = (idx + cap - pw_len + i) % cap;    // 최근 pw_len개 입력의 순방향 위치
+                if(keypad_input[pos] != password[i])            // 입력 문자와 비밀번호 문자 직접 비교
+                {
+                    matched = 0;
+                    break;
+                }
+            }
+
+            if(matched)                         // 비번이 일치하면
+            {
+                motor_unlock();                 // 모터 열림으로
+                idx = 0;                        // 중복 해제 방지를 위해 버퍼 초기화
+                count = 0;
+                memset(keypad_input, 0, sizeof(keypad_input));
+            }
         }
 
-        if(button_back == 1);                   // 뒤쪽 버튼 눌리면
+        if(backbuttonGetState(&backbutton) == ACT_PUSH)             // 뒤쪽 버튼 눌리면
         {
-            motor_angle(90);                    // 모터 열림으로
+            motor_unlock();                     // 모터 열림으로
         }
     }
 }
