@@ -33,11 +33,12 @@ int main()
 
     while(1)
     {
+        // 버튼 입력 받아서 눌리면 부저를 울리고 keypad_input[] 안에 쓰기.
         button_matrix_4x4 = Keypad_GetKey();      // 평소 0, 전면 버튼이 눌리면 해당 문자 반환
 
         if(button_matrix_4x4 != 0)     // 버튼이 눌린 경우
         {
-            buzzer_beep(20);
+            buzzer_beep(20);            // 부저 울리기
             _delay_ms(20);
 
             if(Keypad_GetKey() == button_matrix_4x4)        // 지터링 방지. 20ms 이상 눌렀을때 작동하게 됨.
@@ -85,7 +86,9 @@ int main()
         if(door_status == 1)                    // 루프 끝에서 door_status 검사 후 모터 동작
         {
             motor_unlock();                     // 모터 열림으로
-            door_status = 0;                    // 중복 동작 방지를 위해 상태 초기화
+            _delay_ms(3000);                    // 나중에 non-blocking으로 바꿔야 할듯
+            motor_lock();                       // 모터 닫힘으로
+            door_status = 0;                    // door_status 초기화
         }
     }
 }
