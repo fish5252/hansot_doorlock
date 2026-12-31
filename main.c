@@ -24,7 +24,6 @@ int main()
     size_t cap = sizeof(keypad_input) / sizeof(keypad_input[0]);    // 배열 길이 구한거
     size_t idx = 0;
     size_t count = 0;                       // 실제 입력된 횟수(초기 오동작 방지)
-    uint8_t prev_key = 0;                   // 연속 중복 입력 방지용 이전 키값
 
     while(1)
     {
@@ -49,8 +48,6 @@ int main()
                 }
             }
         }
-        
-        prev_key = button_matrix_4x4;
 
         if(count >= pw_len)                     // 최소 비밀번호 길이만큼 입력됐을 때만 비교
         {
