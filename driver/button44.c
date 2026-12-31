@@ -9,8 +9,8 @@ void Keypad_Init(void)
     // MCUCSR |= (1 << JTD);
     // MCUCSR |= (1 << JTD);
 
-    DDRA = 0xF0;    // 1111 0000 C1~C4를 연결한 PF0~PF3은 입력(0) R1~R4를 연결한 PF4~PF7은 출력(1) / A로 변경
-    PORTA = 0xFF;   // 1111 1111 DDRF에서 설정한 값에 따라 역할이 달라진다. PF0~PF3 : 풀업 회로 활성화, PF4~PF7 : HIGH 상태 / A로 변경
+    DDRE = 0xF0;    // 1111 0000 C1~C4를 연결한 PF0~PF3은 입력(0) R1~R4를 연결한 PF4~PF7은 출력(1) / A로 변경
+    PORTE = 0xFF;   // 1111 1111 DDRF에서 설정한 값에 따라 역할이 달라진다. PF0~PF3 : 풀업 회로 활성화, PF4~PF7 : HIGH 상태 / A로 변경
 }
 
 
@@ -27,17 +27,17 @@ char Keypad_GetKey(void)
 
     for(uint8_t row = 0; row < 4; row++)
     {
-        PORTA = 0xFF;
+        PORTE = 0xFF;
 
-        PORTA &= ~(1 << (row + 4));
+        PORTE &= ~(1 << (row + 4));
 
         _delay_ms(1);
 
         for(uint8_t col = 0; col < 4; col++)
         {
-            if(!(PINA & (1 << col)))
+            if(!(PINE & (1 << col)))
             {
-                PORTA = 0xFF;
+                PORTE = 0xFF;
 
                 return keypad[row][col];
             }
