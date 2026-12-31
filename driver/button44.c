@@ -6,8 +6,8 @@ void Keypad_Init(void)
 {
     // JTAG 비활성화: PORT F를 사용하는 경우 Bit 7에 JTAG에 해당하는 핀이 존재하므로 활성화 또는 비활성화 해야 하는 과정
     // 비활성화하기 위해서는 1로 설정해야 하며 그러기 위해서는 2번 설정해야 한다. 
-    MCUCSR |= (1 << JTD);
-    MCUCSR |= (1 << JTD);
+    // MCUCSR |= (1 << JTD);
+    // MCUCSR |= (1 << JTD);
 
     DDRA = 0xF0;    // 1111 0000 C1~C4를 연결한 PF0~PF3은 입력(0) R1~R4를 연결한 PF4~PF7은 출력(1) / A로 변경
     PORTA = 0xFF;   // 1111 1111 DDRF에서 설정한 값에 따라 역할이 달라진다. PF0~PF3 : 풀업 회로 활성화, PF4~PF7 : HIGH 상태 / A로 변경
@@ -35,7 +35,7 @@ char Keypad_GetKey(void)
 
         for(uint8_t col = 0; col < 4; col++)
         {
-            if(!(PINF & (1 << col)))
+            if(!(PINA & (1 << col)))
             {
                 PORTA = 0xFF;
 
