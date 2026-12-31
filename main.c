@@ -19,7 +19,7 @@ int main()
     backButton_PORT |= (1 << backButton_Num);
     _delay_ms(1);
 
-    // 비번 입력을 저장할 배열
+    // 비번 입력을 저장할 배열 (Keypad_GetKey() 반환 문자 저장)
     char keypad_input[10] = {0};
     size_t cap = sizeof(keypad_input) / sizeof(keypad_input[0]);    // 배열 길이 구한거
     size_t idx = 0;
@@ -28,20 +28,28 @@ int main()
 
     while(1)
     {
-        button_matrix_4x4 = Keypad_GetKey();      // 평소 0, 전면 버튼이 눌리면 해당 숫자를 보냄.(16까지)
+        button_matrix_4x4 = Keypad_GetKey();      // 평소 0, 전면 버튼이 눌리면 해당 문자 반환
 
-        if(button_matrix_4x4 != 0)     // button_matrix_4x4 에 버튼이 눌린 경우
+        if(button_matrix_4x4 != 0)     // 버튼이 눌린 경우
         {
-            if(button_matrix_4x4 != prev_key)   // 버튼을 누르고 있는 동안 같은 값 중복 저장 방지
+            _delay_ms(20);
+
+            if(Keypad_GetKey() == button_matrix_4x4)
             {
-                keypad_input[idx] = button_matrix_4x4;
+                keypad_input[idx] = (char)button_matrix_4x4;
                 idx = (idx + 1) % cap;          // 초과되면 idx를 0으로 되돌려서 가장 오래된 값을 덮어쓰게 하기.
                 if(count < cap)
                 {
                     count++;
                 }
+
+                while(Keypad_GetKey() != 0)
+                {
+                    _delay_ms(10);
+                }
             }
         }
+        
         prev_key = button_matrix_4x4;
 
         if(count >= pw_len)                     // 최소 비밀번호 길이만큼 입력됐을 때만 비교
@@ -50,7 +58,7 @@ int main()
             for(size_t i = 0; i < pw_len; i++)
             {
                 size_t pos = (idx + cap - pw_len + i) % cap;    // 최근 pw_len개 입력의 순방향 위치
-                if(keypad_input[pos] != password[i])    // 문자 '1'~'9'를 정수 1~9로 변환해 비교
+                if(keypad_input[pos] != password[i])            // 입력 문자와 비밀번호 문자 직접 비교
                 {
                     matched = 0;
                     break;
@@ -62,6 +70,7 @@ int main()
                 motor_unlock();                 // 모터 열림으로
                 idx = 0;                        // 중복 해제 방지를 위해 버퍼 초기화
                 count = 0;
+                memset(keypad_input, 0, sizeof(keypad_input));
             }
         }
 
