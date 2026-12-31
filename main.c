@@ -7,12 +7,10 @@ int main()
     motor_init();                           // 서보모터 각도 조절하는 함수
 
     int button_read();                      // 4x4 버튼이 눌리면 눌린 부분에 해당하는 숫자를 반환하는 함수
-    int button_back_read();                 // 뒤쪽 텍타일 버튼이 눌리면 1, 평소에 0
 
     const char *password = "1234";          // 비밀번호
 
     uint8_t button_matrix_4x4;
-    uint8_t button_back;
 
     BUTTON_cfg backbutton;
 
@@ -30,7 +28,6 @@ int main()
     while(1)
     {
         button_matrix_4x4 = button_read();      // 평소 0, 전면 버튼이 눌리면 해당 숫자를 보냄.(16까지)
-        button_back = button_back_read();       // 평소 0, 눌리면 1로
 
         if(button_matrix_4x4 > 0 && button_matrix_4x4 <= 16)     // button_matrix_4x4 에 버튼이 눌린 경우
         {
