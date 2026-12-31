@@ -40,12 +40,12 @@ int main()
 
         if(keypad_input == *password)           // 비번이 일치하면
         {
-            motor_angle(90);                    // 모터 열림으로
+            motor_unlock();                     // 모터 열림으로
         }
 
         if(buttonGetState(&backbutton) == ACT_PUSH);                   // 뒤쪽 버튼 눌리면
         {
-            motor_angle(90);                    // 모터 열림으로
+            motor_unlock();                     // 모터 열림으로
         }
     }
 }
