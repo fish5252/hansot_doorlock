@@ -1,19 +1,25 @@
 #include "button44.h"
 #include "motor.h"
 #include "backButton.h"
+#include "buzzer.h"
 #include <string.h>
+
+#define PW_MAX_LEN 9                        // 비밀번호 최대 길이
 
 int main()
 {
     motor_init();
     Keypad_Init();
+    buzzer_init();
 
-    const char *password = "1234";          // 비밀번호
+    // 변수선언
+    char password[PW_MAX_LEN + 1] = "1234"; // 수정 가능한 비밀번호 배열
     size_t pw_len = strlen(password);       // 비밀번호 길이(4)
 
-    uint8_t button_matrix_4x4;
+    uint8_t button_matrix_4x4;              // 4x4 입력 하나 저장할 곳
+    uint8_t door_status = 0;                // 0 = 잠김/대기, 1 = 열림 요청
 
-    BUTTON_cfg backbutton;
+    BUTTON_cfg backbutton;                  // 후면버튼
 
     backbuttonInit(&backbutton, &backButton_DDR, &backButton_PIN, backButton_Num);
     backButton_PORT |= (1 << backButton_Num);
@@ -27,13 +33,15 @@ int main()
 
     while(1)
     {
+        // 버튼 입력 받아서 눌리면 부저를 울리고 keypad_input[] 안에 쓰기.
         button_matrix_4x4 = Keypad_GetKey();      // 평소 0, 전면 버튼이 눌리면 해당 문자 반환
 
         if(button_matrix_4x4 != 0)     // 버튼이 눌린 경우
         {
+            buzzer_beep(20);            // 부저 울리기
             _delay_ms(20);
 
-            if(Keypad_GetKey() == button_matrix_4x4)
+            if(Keypad_GetKey() == button_matrix_4x4)        // 지터링 방지. 20ms 이상 눌렀을때 작동하게 됨.
             {
                 keypad_input[idx] = (char)button_matrix_4x4;
                 idx = (idx + 1) % cap;          // 초과되면 idx를 0으로 되돌려서 가장 오래된 값을 덮어쓰게 하기.
@@ -42,29 +50,28 @@ int main()
                     count++;
                 }
 
-                while(Keypad_GetKey() != 0)
+                while(Keypad_GetKey() != 0)                 // 지터링 방지. 땠을 때 딜레이 거는 루프를 벗어남
                 {
                     _delay_ms(10);
                 }
             }
         }
 
-        if(count >= pw_len)                     // 최소 비밀번호 길이만큼 입력됐을 때만 비교
+        if(pw_len > 0 && count >= pw_len)       // 유효한 비밀번호가 있고 최소 길이만큼 입력됐을 때만 비교
         {
-            int matched = 1;
-            for(size_t i = 0; i < pw_len; i++)
+            size_t i;                           // 루프 종료 후 일치 여부 확인용
+            for(i = 0; i < pw_len; i++)
             {
-                size_t pos = (idx + cap - pw_len + i) % cap;    // 최근 pw_len개 입력의 순방향 위치
-                if(keypad_input[pos] != password[i])            // 입력 문자와 비밀번호 문자 직접 비교
+                size_t position = (idx + cap - pw_len + i) % cap;    // 최근 pw_len개 입력의 순방향 위치
+                if(keypad_input[position] != password[i])            // 입력 문자와 비밀번호 문자 직접 비교
                 {
-                    matched = 0;
-                    break;
+                    break;                      // 틀려도 door_status는 건드리지 않음
                 }
             }
 
-            if(matched)                         // 비번이 일치하면
+            if(i == pw_len)                     // 끝까지 일치한 경우에만 열림 상태로 변경
             {
-                motor_unlock();                 // 모터 열림으로
+                door_status = 1;
                 idx = 0;                        // 중복 해제 방지를 위해 버퍼 초기화
                 count = 0;
                 memset(keypad_input, 0, sizeof(keypad_input));
@@ -73,7 +80,15 @@ int main()
 
         if(backbuttonGetState(&backbutton) == ACT_PUSH)             // 뒤쪽 버튼 눌리면
         {
+            door_status = 1;                    // 열림 상태로 변경
+        }
+
+        if(door_status == 1)                    // 루프 끝에서 door_status 검사 후 모터 동작
+        {
             motor_unlock();                     // 모터 열림으로
+            _delay_ms(3000);                    // 나중에 non-blocking으로 바꿔야 할듯
+            motor_lock();                       // 모터 닫힘으로
+            door_status = 0;                    // door_status 초기화
         }
     }
 }

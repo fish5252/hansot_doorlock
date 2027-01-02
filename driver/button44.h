@@ -3,7 +3,9 @@
 #include <stdint.h>
 #include "uart0_int.h"
 
-#define F_CPU 16000000UL
+#define keypad_DDR          DDRE
+#define keypad_PORT         PORTE
+#define keypad_PIN          PINE
 
 void Keypad_Init(void);
 char Keypad_GetKey(void);
